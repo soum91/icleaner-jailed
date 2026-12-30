@@ -1,0 +1,5 @@
+.theos/
+obj/
+packages/
+icleaner_lite
+*.dSYM/
