@@ -1,0 +1,43 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'README.md'
+      - 'CHANGELOG.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Install ldid
+        run: brew install ldid
+
+      - name: Build IPA
+        id: build
+        run: bash scripts/build_ipa.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: icleaner-jailed-ipa
+          path: ${{ steps.build.outputs.ipa_path }}
+
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.build.outputs.tag }}
+          name: iCleaner Jailed ${{ steps.build.outputs.version }} (build ${{ steps.build.outputs.build }})
+          files: ${{ steps.build.outputs.ipa_path }}
+          body_path: CHANGELOG.md
